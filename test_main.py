@@ -1,4 +1,3 @@
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -124,3 +123,20 @@ def test_malformed_json(client):
     )
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("field,bad_value", [
+    ("horse_power", "160"),
+    ("horse_power", True),
+    ("model_year", "2003"),
+    ("purchase_price", "12500.50"),
+    ("vin", "")
+])
+def test_strict_validation(client, field, bad_value):
+    vehicle = sample_vehicle()
+    vehicle[field] = bad_value
+
+    response = client.post("/vehicle", json=vehicle)
+
+    assert response.status_code == 422
+

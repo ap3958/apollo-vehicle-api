@@ -34,16 +34,38 @@ initialize_database()
 
 
 # Define the required vehicle information
-class Vehicle(BaseModel):
-    vin: str
-    manufacturer_name: str
-    description: str
-    horse_power: int
-    model_name: str
-    model_year: int
-    purchase_price: Decimal
-    fuel_type: str
 
+class Vehicle(BaseModel):
+    vin: StrictStr
+    manufacturer_name: StrictStr
+    description: StrictStr
+    horse_power: StrictInt
+    model_name: StrictStr
+    model_year: StrictInt
+    purchase_price: Decimal
+    fuel_type: StrictStr
+
+    @field_validator(
+        "vin",
+        "manufacturer_name",
+        "description",
+        "model_name",
+        "fuel_type"
+    )
+    @classmethod
+    def validate_text(cls, value):
+        if not value.strip():
+            raise ValueError("Field must not be empty")
+        return value
+
+    @field_validator("purchase_price", mode="before")
+    @classmethod
+    def validate_price(cls, value):
+        if type(value) not in (int, float):
+            raise ValueError(
+                "Purchase price must be a JSON number"
+            )
+        return value
 
 # Retrieve all vehicles
 @app.get("/vehicle")
