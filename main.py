@@ -1,15 +1,19 @@
 import sqlite3
 from decimal import Decimal
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from database import initialize_database
-from pydantic import StrictStr, StrictInt, field_validator
-
-from fastapi import Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.exception_handlers import request_validation_exception_handler
+
+from pydantic import (
+    BaseModel,
+    StrictStr,
+    StrictInt,
+    field_validator
+)
+
+from database import initialize_database
 
 app = FastAPI()
 
@@ -132,11 +136,17 @@ def create_vehicle(vehicle: Vehicle):
 
         return dict(row)
 
-    except sqlite3.IntegrityError:
-        raise HTTPException(
-            status_code=409,
-            detail="A vehicle with this VIN already exists"
-        )
+    
+    except sqlite3.IntegrityError as error:
+        connection.rollback()
+
+        if error.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
+            raise HTTPException(
+                status_code=409,
+                detail="A vehicle with this VIN already exists"
+            )
+
+        raise
 
     finally:
         connection.close()
@@ -252,32 +262,3 @@ def update_vehicle(vin: str, vehicle: Vehicle):
     finally:
         connection.close()
 
-
-## Old ##
-# import sqlite3
-# from fastapi import FastAPI
-# from database import initialize_database
-
-# app = FastAPI()
-
-# initialize_database()
-
-# @app.get("/vehicle")
-# def get_vehicles():
-
-#     connection = sqlite3.connect("vehicles.db")
-#     connection.row_factory = sqlite3.Row
-
-#     try:
-#         cursor = connection.execute(
-#             "SELECT * FROM vehicles"
-#         )
-
-#         rows = cursor.fetchall()
-
-#         vehicles = [dict(row) for row in rows]
-
-#         return vehicles
-
-#     finally:
-#         connection.close()
